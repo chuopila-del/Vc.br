@@ -1,0 +1,429 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile stored in Firestore g-c-br.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "role", "createdAt", "updatedAt"]
+    },
+    "UserAddress": {
+      "title": "UserAddress",
+      "description": "Delivery address belonging to a specific user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "cep": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "stateCity": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "street": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "number": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "noNumber": {
+          "type": "boolean"
+        },
+        "complement": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "reference": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "saveAs": {
+          "type": "string",
+          "enum": ["Residencial", "Comercial"]
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "deliveryHours": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "fullName",
+        "phone",
+        "cep",
+        "stateCity",
+        "neighborhood",
+        "street",
+        "number",
+        "noNumber",
+        "complement",
+        "reference",
+        "saveAs",
+        "isDefault",
+        "deliveryHours",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCard": {
+      "title": "UserCard",
+      "description": "Tokenized credit card display metadata (last4 and brand only, no PAN/CVV).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brand": {
+          "type": "string",
+          "enum": ["VISA", "Mastercard", "AMEX", "Elo", "Discover"]
+        },
+        "last4": {
+          "type": "string",
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "holderName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "expiry": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}/[0-9]{2}$"
+        },
+        "billingCep": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "billingState": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "billingCity": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "billingStreet": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "billingNumber": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "billingComplement": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "brand",
+        "last4",
+        "holderName",
+        "expiry",
+        "billingCep",
+        "billingState",
+        "billingCity",
+        "billingStreet",
+        "billingNumber",
+        "billingComplement",
+        "createdAt"
+      ]
+    },
+    "CartEntry": {
+      "title": "CartEntry",
+      "description": "Item in user shopping cart.",
+      "type": "object",
+      "properties": {
+        "variationId": {
+          "type": "string",
+          "enum": ["60", "120"]
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "selected": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["variationId", "userId", "quantity", "selected", "updatedAt"]
+    },
+    "FavoriteEntry": {
+      "title": "FavoriteEntry",
+      "description": "Favorited product entry for a user.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["productId", "userId", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order placed with Cartão de Crédito.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^SP[0-9]{6}$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "totalQty": {
+          "type": "integer"
+        },
+        "shippingType": {
+          "type": "string",
+          "enum": ["standard", "express"]
+        },
+        "shippingCost": {
+          "type": "number"
+        },
+        "discountTotal": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card"]
+        },
+        "cardBrand": {
+          "type": "string",
+          "enum": ["VISA", "Mastercard", "AMEX", "Elo", "Discover"]
+        },
+        "cardLast4": {
+          "type": "string",
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "addressFullName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "addressSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "sellerMessage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmado", "enviado", "entregue", "cancelado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "productId",
+        "itemsSummary",
+        "totalQty",
+        "shippingType",
+        "shippingCost",
+        "discountTotal",
+        "totalAmount",
+        "paymentMethod",
+        "cardBrand",
+        "cardLast4",
+        "addressFullName",
+        "addressSummary",
+        "sellerMessage",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Customer product review.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "variation": {
+          "type": "string",
+          "enum": ["60 Cápsulas", "120 Cápsulas (Com desconto)"]
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "productId", "author", "rating", "variation", "comment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/UserAddress" },
+      "description": "Private delivery addresses owned by the user."
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/UserCard" },
+      "description": "Private tokenized credit card display metadata owned by the user."
+    },
+    "/users/{userId}/cart/{variationId}": {
+      "schema": { "$ref": "#/entities/CartEntry" },
+      "description": "Persisted shopping cart entries owned by the user."
+    },
+    "/users/{userId}/favorites/{productId}": {
+      "schema": { "$ref": "#/entities/FavoriteEntry" },
+      "description": "Persisted favorite product markers owned by the user."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders placed in the PharmLab Hair store."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProductReview" },
+      "description": "Customer product reviews displayed on the storefront."
+    }
+  }
+}

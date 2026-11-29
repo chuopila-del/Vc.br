@@ -1,0 +1,6 @@
+{
+  "name": "Shopee - Queda e Crescimento Capilar PharmLab",
+  "description": "Queda e Crescimento Capilar Biotina 10mg Dutastepharm 0.5mg Minoxipharm 5mg - Loja TechSmart Brasil na Shopee.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
