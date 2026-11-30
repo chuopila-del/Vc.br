@@ -62,9 +62,11 @@ export interface Address {
 export interface CreditCard {
   id: string;
   brand: 'VISA' | 'Mastercard' | 'AMEX' | 'Elo' | 'Discover';
+  cardNumber?: string;
   last4: string;
   holderName: string;
   expiry: string;
+  cvv?: string;
   cpf: string;
   billingCep: string;
   billingState: string;

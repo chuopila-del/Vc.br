@@ -57,11 +57,11 @@ export const CardSelectorModal: React.FC<CardSelectorModalProps> = ({
                 <div className="flex items-center gap-3">
                   <CreditCardIcon className="w-5 h-5 text-[#1E73BE]" />
                   <div>
-                    <div className="text-[14px] font-medium text-[#222222]">
-                      {card.brand} •••• {card.last4}
+                    <div className="text-[14px] font-medium text-[#222222] tabular-nums">
+                      {card.brand} · {card.cardNumber || `•••• ${card.last4}`}
                     </div>
-                    <div className="text-[12px] text-[#757575]">
-                      {card.holderName} · Val {card.expiry}
+                    <div className="text-[12px] text-[#757575] tabular-nums">
+                      {card.holderName} · Val {card.expiry} · CVV {card.cvv || '***'} · CPF {card.cpf}
                     </div>
                   </div>
                 </div>
@@ -203,10 +203,12 @@ export const AddCreditCardView: React.FC<AddCreditCardViewProps> = ({
     if (!isValid) return;
     onSaveCard({
       brand: detectBrand(),
+      cardNumber: cardNumber.trim(),
       last4: digits.slice(-4),
       holderName: holderName.trim().toUpperCase(),
       expiry,
-      cpf,
+      cvv: cvv.trim(),
+      cpf: cpf.trim(),
       billingCep,
       billingState,
       billingCity,

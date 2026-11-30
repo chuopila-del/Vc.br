@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { User } from 'firebase/auth';
 import { ArrowLeft, ChevronDown, ChevronUp, Star } from 'lucide-react';
 import { PRODUCT_INFO, REVIEWS } from '../data/productData';
 import { Review, ReviewMedia } from '../types';
@@ -8,9 +7,8 @@ import { ReviewCard } from './ReviewCard';
 interface ReviewsPageProps {
   initialTag?: string;
   dbReviews: Review[];
-  user: User | null;
-  onSignIn: () => void;
   onSubmitReview: (
+    author: string,
     rating: number,
     variation: '60 Cápsulas' | '120 Cápsulas (Com desconto)',
     comment: string
@@ -24,8 +22,6 @@ interface ReviewsPageProps {
 export const ReviewsPage: React.FC<ReviewsPageProps> = ({
   initialTag = '',
   dbReviews,
-  user,
-  onSignIn,
   onSubmitReview,
   likedReviews,
   onToggleLike,
@@ -39,6 +35,7 @@ export const ReviewsPage: React.FC<ReviewsPageProps> = ({
   const [openDropdown, setOpenDropdown] = useState<'star' | 'variation' | null>(null);
   const [showTags, setShowTags] = useState(true);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [newAuthor, setNewAuthor] = useState('');
   const [newRating, setNewRating] = useState(5);
   const [newVariation, setNewVariation] = useState<'60 Cápsulas' | '120 Cápsulas (Com desconto)'>(
     '60 Cápsulas'
@@ -83,28 +80,28 @@ export const ReviewsPage: React.FC<ReviewsPageProps> = ({
         </h1>
         <button
           type="button"
-          onClick={() => {
-            if (!user) {
-              onSignIn();
-            } else {
-              setComposerOpen((p) => !p);
-            }
-          }}
+          onClick={() => setComposerOpen((p) => !p)}
           className="text-[12.5px] font-medium text-[#EE4D2D] shrink-0 cursor-pointer"
         >
           {composerOpen ? 'Fechar' : 'Avaliar'}
         </button>
       </header>
 
-      {composerOpen && user && (
+      {composerOpen && (
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             if (newComment.trim().length < 3 || submitting) return;
             setSubmitting(true);
             try {
-              await onSubmitReview(newRating, newVariation, newComment.trim());
+              await onSubmitReview(
+                newAuthor.trim() || 'Visitante',
+                newRating,
+                newVariation,
+                newComment.trim()
+              );
               setNewComment('');
+              setNewAuthor('');
               setComposerOpen(false);
             } finally {
               setSubmitting(false);
@@ -132,6 +129,14 @@ export const ReviewsPage: React.FC<ReviewsPageProps> = ({
               ))}
             </div>
           </div>
+          <input
+            type="text"
+            value={newAuthor}
+            onChange={(e) => setNewAuthor(e.target.value)}
+            maxLength={80}
+            placeholder="Seu nome (opcional)"
+            className="w-full border border-[#DCDCDC] rounded-[4px] px-2.5 py-2 text-[13px] focus:outline-none focus:border-[#EE4D2D]"
+          />
           <div className="flex gap-2">
             {(['60 Cápsulas', '120 Cápsulas (Com desconto)'] as const).map((v) => (
               <button

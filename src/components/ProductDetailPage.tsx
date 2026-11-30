@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { User } from 'firebase/auth';
 import {
   ArrowLeft,
   ArrowUp,
@@ -57,9 +56,6 @@ interface ProductDetailPageProps {
   onOpenReviewMedia: (media: ReviewMedia[], index: number, author: string) => void;
   showBanner: boolean;
   onDismissBanner: () => void;
-  user: User | null;
-  onSignIn: () => void;
-  onSignOut: () => void;
   onOpenOrders: () => void;
 }
 
@@ -83,9 +79,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onOpenReviewMedia,
   showBanner,
   onDismissBanner,
-  user,
-  onSignIn,
-  onSignOut,
   onOpenOrders,
 }) => {
   const [slideIndex, setSlideIndex] = useState(0);
@@ -275,23 +268,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 setMenuOpen(false);
                 onOpenOrders();
               }}
-              className="w-full text-left px-3.5 py-2 hover:bg-[#F5F5F5] cursor-pointer"
-            >
-              Meus pedidos
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                if (user) {
-                  onSignOut();
-                } else {
-                  onSignIn();
-                }
-              }}
               className="w-full text-left px-3.5 py-2 hover:bg-[#F5F5F5] cursor-pointer text-[#EE4D2D] font-medium"
             >
-              {user ? `Sair (${user.displayName?.split(' ')[0] || 'Conta'})` : 'Entrar com Google'}
+              Pedidos e Dados Salvos
             </button>
             <div className="my-1 border-t border-[#F2F2F2]" />
             <button

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { User } from 'firebase/auth';
 import {
   ArrowLeft,
   Check,
@@ -7,7 +6,6 @@ import {
   CircleDollarSign,
   CreditCard as CreditCardIcon,
   HelpCircle,
-  LogIn,
   MapPin,
   Ticket,
   X,
@@ -33,8 +31,6 @@ interface CheckoutPageProps {
   onChangeShippingType: (type: 'standard' | 'express') => void;
   onPlaceOrder: () => void;
   onBack: () => void;
-  user: User | null;
-  onSignIn: () => void;
 }
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({
@@ -55,8 +51,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   onChangeShippingType,
   onPlaceOrder,
   onBack,
-  user,
-  onSignIn,
 }) => {
   const [messageModalOpen, setMessageModalOpen] = useState(false);
   const [draftMsg, setDraftMsg] = useState(sellerMessage);
@@ -146,21 +140,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       </header>
 
       <div className="p-2.5 space-y-2.5">
-        {!user && (
-          <div className="bg-[#FFF8F6] border border-[#FFD6CC] rounded-[8px] px-3.5 py-2.5 flex items-center justify-between gap-2">
-            <span className="text-[12.5px] text-[#444444]">
-              Entre com Google para salvar seu pedido na conta.
-            </span>
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[#EE4D2D] text-white text-[12px] font-medium shrink-0 cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Entrar</span>
-            </button>
-          </div>
-        )}
         {/* Address Card */}
         <button
           type="button"
@@ -409,9 +388,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               </div>
               <div>
                 <div className="text-[14px] text-[#222222]">Cartão de Crédito</div>
-                <div className="text-[12.5px] text-[#1E73BE] mt-0.5">
+                <div className="text-[12.5px] text-[#1E73BE] mt-0.5 tabular-nums">
                   {selectedCard
-                    ? `${selectedCard.brand} •••• ${selectedCard.last4} (Alterar)`
+                    ? `${selectedCard.brand} · ${selectedCard.cardNumber || `•••• ${selectedCard.last4}`} (Alterar)`
                     : 'Inserir / selecionar cartão'}
                 </div>
               </div>

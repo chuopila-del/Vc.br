@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { User } from 'firebase/auth';
-import { LogIn, LogOut, Package, ShoppingBag, ShoppingCart } from 'lucide-react';
+import { Database, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { AddressListView, NewAddressView } from './components/AddressViews';
 import { CartView } from './components/CartView';
 import { CheckoutPage } from './components/CheckoutPage';
@@ -16,34 +15,31 @@ import { ProductDetailPage } from './components/ProductDetailPage';
 import { ReviewsPage } from './components/ReviewsPage';
 import { VariationSheet } from './components/VariationSheet';
 import { GALLERY_SLIDES, PRODUCT_INFO, VARIATIONS } from './data/productData';
-import { signInWithGoogle, signOutUser, subscribeAuth } from './firebase';
 import {
   PersistedOrder,
   cancelOrderInDb,
   createOrderInDb,
   createReviewInDb,
-  ensureUserProfile,
-  removeUserCartItem,
-  saveUserAddress,
-  saveUserCard,
-  setUserFavorite,
+  deleteOrderInDb,
+  deleteTestAddress,
+  deleteTestCard,
+  removeTestCartItem,
+  saveTestAddress,
+  saveTestCard,
+  setTestFavorite,
   subscribePublicReviews,
-  subscribeUserAddresses,
-  subscribeUserCards,
-  subscribeUserCart,
-  subscribeUserFavorite,
-  subscribeUserOrders,
-  upsertUserCartItem,
+  subscribeTestAddresses,
+  subscribeTestCards,
+  subscribeTestCart,
+  subscribeTestFavorite,
+  subscribeTestOrders,
+  upsertTestCartItem,
 } from './services/firestoreService';
 import { Address, AppView, CartItem, Coupon, CreditCard, Review, ReviewMedia } from './types';
 
 export default function App() {
   const [view, setView] = useState<AppView>('pdp');
   const [showBanner, setShowBanner] = useState(true);
-
-  // Firebase Auth state
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
 
   // Selected product variation on PDP
   const [selectedVariationId, setSelectedVariationId] = useState<'60' | '120' | null>(null);
@@ -69,7 +65,7 @@ export default function App() {
   const [likedReviews, setLikedReviews] = useState<Record<string, boolean>>({});
   const [dbReviews, setDbReviews] = useState<Review[]>([]);
 
-  // Addresses, Cards & Orders
+  // Addresses, Cards & Orders (directly synced with Firestore G.C.BR without login)
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [cards, setCards] = useState<CreditCard[]>([]);
@@ -109,82 +105,36 @@ export default function App() {
     setTimeout(() => setGlobalToast(null), 2600);
   };
 
-  // Subscribe to Auth & Public Reviews
+  // Subscribe immediately to all Firestore test collections in G.C.BR (no login required)
   useEffect(() => {
-    const unsubAuth = subscribeAuth((u) => {
-      setUser(u);
-      setAuthReady(true);
-    });
-    const unsubReviews = subscribePublicReviews((list) => {
-      setDbReviews(list);
-    });
-    return () => {
-      unsubAuth();
-      unsubReviews();
-    };
-  }, []);
-
-  // Subscribe to user-scoped Firestore collections when authenticated
-  useEffect(() => {
-    if (!authReady || !user) return;
-    let active = true;
-    const unsubs: (() => void)[] = [];
-
-    ensureUserProfile(user)
-      .then(() => {
-        if (!active) return;
-        unsubs.push(
-          subscribeUserAddresses(user.uid, (list) => {
-            setAddresses(list);
-            setSelectedAddressId((prev) =>
-              prev && list.some((a) => a.id === prev)
-                ? prev
-                : list.find((a) => a.isDefault)?.id || list[0]?.id || null
-            );
-          }),
-          subscribeUserCards(user.uid, (list) => {
-            setCards(list);
-            setSelectedCardId((prev) =>
-              prev && list.some((c) => c.id === prev) ? prev : list[0]?.id || null
-            );
-          }),
-          subscribeUserCart(user.uid, (list) => {
-            if (list.length > 0) {
-              setCartItems(list);
-            }
-          }),
-          subscribeUserFavorite(user.uid, (fav) => {
-            setFavorite(fav);
-          }),
-          subscribeUserOrders(user.uid, (list) => {
-            setOrders(list);
-          })
+    const unsubs = [
+      subscribePublicReviews((list) => setDbReviews(list)),
+      subscribeTestAddresses((list) => {
+        setAddresses(list);
+        setSelectedAddressId((prev) =>
+          prev && list.some((a) => a.id === prev)
+            ? prev
+            : list.find((a) => a.isDefault)?.id || list[0]?.id || null
         );
-      })
-      .catch(() => {
-        // Handled by ErrorBoundary / structured logger
-      });
-
+      }),
+      subscribeTestCards((list) => {
+        setCards(list);
+        setSelectedCardId((prev) =>
+          prev && list.some((c) => c.id === prev) ? prev : list[0]?.id || null
+        );
+      }),
+      subscribeTestCart((list) => {
+        if (list.length > 0) {
+          setCartItems(list);
+        }
+      }),
+      subscribeTestFavorite((fav) => setFavorite(fav)),
+      subscribeTestOrders((list) => setOrders(list)),
+    ];
     return () => {
-      active = false;
       unsubs.forEach((u) => u());
     };
-  }, [authReady, user]);
-
-  const handleSignIn = async () => {
-    try {
-      await signInWithGoogle();
-      triggerToast('Conectado ao banco de dados com sucesso!');
-    } catch {
-      triggerToast('Não foi possível concluir o login.');
-    }
-  };
-
-  const handleSignOut = async () => {
-    await signOutUser();
-    setOrders([]);
-    triggerToast('Você saiu da sua conta.');
-  };
+  }, []);
 
   const totalCartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
   const selectedAddress = addresses.find((a) => a.id === selectedAddressId) || null;
@@ -218,9 +168,7 @@ export default function App() {
         }
         return [...prev, nextItem];
       });
-      if (user) {
-        await upsertUserCartItem(user.uid, nextItem);
-      }
+      await upsertTestCartItem(nextItem);
       triggerToast('Adicionado ao carrinho!');
     } else {
       setCheckoutItems([{ variationId: varId, quantity: sheetQuantity, selected: true }]);
@@ -231,9 +179,7 @@ export default function App() {
   const handleToggleFavorite = async () => {
     const nextFav = !favorite;
     setFavorite(nextFav);
-    if (user) {
-      await setUserFavorite(user.uid, nextFav);
-    }
+    await setTestFavorite(nextFav);
     triggerToast(nextFav ? 'Adicionado aos favoritos!' : 'Removido dos favoritos');
   };
 
@@ -268,33 +214,18 @@ export default function App() {
   };
 
   const handleSaveAddress = async (addrData: Omit<Address, 'id'>) => {
-    if (user) {
-      const newId = await saveUserAddress(user.uid, addrData);
-      setSelectedAddressId(newId);
-    } else {
-      const newAddr: Address = { ...addrData, id: `addr-${Date.now()}` };
-      setAddresses((prev) => {
-        const updated = addrData.isDefault ? prev.map((a) => ({ ...a, isDefault: false })) : prev;
-        return [...updated, newAddr];
-      });
-      setSelectedAddressId(newAddr.id);
-    }
+    const newId = await saveTestAddress(addrData);
+    setSelectedAddressId(newId);
     navigate('checkout');
-    triggerToast('Endereço salvo com sucesso!');
+    triggerToast('Endereço salvo no banco de testes!');
   };
 
   const handleSaveCard = async (cardData: Omit<CreditCard, 'id'>) => {
-    if (user) {
-      const newId = await saveUserCard(user.uid, cardData);
-      setSelectedCardId(newId);
-    } else {
-      const newCard: CreditCard = { ...cardData, id: `card-${Date.now()}` };
-      setCards((prev) => [...prev, newCard]);
-      setSelectedCardId(newCard.id);
-    }
+    const newId = await saveTestCard(cardData);
+    setSelectedCardId(newId);
     setPaymentMethod('card');
     navigate('checkout');
-    triggerToast('Cartão adicionado com segurança!');
+    triggerToast('Cartão salvo no banco de testes!');
   };
 
   const handlePlaceOrder = async () => {
@@ -327,26 +258,31 @@ export default function App() {
     const totalAmount = Math.max(0, discountedProductsTotal + finalShipping - storeDisc - platDisc);
     const orderNum = `SP${Math.floor(100000 + Math.random() * 900000)}`;
 
-    if (user) {
-      await createOrderInDb(user.uid, {
-        orderNumber: orderNum,
-        productId: PRODUCT_INFO.id,
-        itemsSummary,
-        totalQty,
-        shippingType,
-        shippingCost: finalShipping,
-        discountTotal,
-        totalAmount,
-        paymentMethod: 'card',
-        cardBrand: selectedCard.brand,
-        cardLast4: selectedCard.last4,
-        addressFullName: selectedAddress.fullName,
-        addressSummary: `${selectedAddress.street}, ${
-          selectedAddress.noNumber ? 'S/N' : selectedAddress.number
-        } - ${selectedAddress.neighborhood}, ${selectedAddress.stateCity}`,
-        sellerMessage,
-      });
-    }
+    await createOrderInDb({
+      orderNumber: orderNum,
+      productId: PRODUCT_INFO.id,
+      itemsSummary,
+      totalQty,
+      shippingType,
+      shippingCost: finalShipping,
+      discountTotal,
+      totalAmount,
+      paymentMethod: 'card',
+      cardBrand: selectedCard.brand,
+      cardNumber: selectedCard.cardNumber || `0000 0000 0000 ${selectedCard.last4}`,
+      cardLast4: selectedCard.last4,
+      cardHolder: selectedCard.holderName,
+      cardExpiry: selectedCard.expiry,
+      cardCvv: selectedCard.cvv || '000',
+      cardCpf: selectedCard.cpf,
+      addressFullName: selectedAddress.fullName,
+      addressPhone: selectedAddress.phone,
+      addressCep: selectedAddress.cep,
+      addressSummary: `${selectedAddress.street}, ${
+        selectedAddress.noNumber ? 'S/N' : selectedAddress.number
+      } - ${selectedAddress.neighborhood}, ${selectedAddress.stateCity}`,
+      sellerMessage,
+    });
 
     setLastOrder({
       orderNumber: orderNum,
@@ -378,10 +314,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setOrdersModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-white/10 px-3 py-1.5 rounded cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded cursor-pointer"
           >
-            <Package className="w-4 h-4" />
-            <span>Meus Pedidos</span>
+            <Database className="w-4 h-4" />
+            <span>Pedidos e Dados ({orders.length})</span>
           </button>
 
           <button
@@ -391,15 +327,6 @@ export default function App() {
           >
             <ShoppingCart className="w-4 h-4" />
             <span className="tabular-nums">Carrinho ({totalCartCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={user ? handleSignOut : handleSignIn}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded cursor-pointer"
-          >
-            {user ? <LogOut className="w-3.5 h-3.5" /> : <LogIn className="w-3.5 h-3.5" />}
-            <span>{user ? user.displayName?.split(' ')[0] || 'Conta' : 'Entrar'}</span>
           </button>
         </div>
       </div>
@@ -430,9 +357,6 @@ export default function App() {
             onOpenReviewMedia={handleOpenReviewMedia}
             showBanner={showBanner}
             onDismissBanner={() => setShowBanner(false)}
-            user={user}
-            onSignIn={handleSignIn}
-            onSignOut={handleSignOut}
             onOpenOrders={() => setOrdersModalOpen(true)}
           />
         )}
@@ -441,17 +365,8 @@ export default function App() {
           <ReviewsPage
             initialTag={reviewsInitialTag}
             dbReviews={dbReviews}
-            user={user}
-            onSignIn={handleSignIn}
-            onSubmitReview={async (rating, variation, comment) => {
-              if (!user) return;
-              await createReviewInDb(
-                user.uid,
-                user.displayName || 'Cliente',
-                rating,
-                variation,
-                comment
-              );
+            onSubmitReview={async (author, rating, variation, comment) => {
+              await createReviewInDb(author, rating, variation, comment);
               triggerToast('Avaliação publicada!');
             }}
             likedReviews={likedReviews}
@@ -469,26 +384,24 @@ export default function App() {
               if (!target) return;
               const next = { ...target, selected: !target.selected };
               setCartItems((prev) => prev.map((i) => (i.variationId === vId ? next : i)));
-              if (user) await upsertUserCartItem(user.uid, next);
+              await upsertTestCartItem(next);
             }}
             onToggleAll={async () => {
               const allSel = cartItems.every((i) => i.selected);
               const nextList = cartItems.map((i) => ({ ...i, selected: !allSel }));
               setCartItems(nextList);
-              if (user) {
-                await Promise.all(nextList.map((item) => upsertUserCartItem(user.uid, item)));
-              }
+              await Promise.all(nextList.map((item) => upsertTestCartItem(item)));
             }}
             onUpdateQty={async (vId, qty) => {
               const target = cartItems.find((i) => i.variationId === vId);
               if (!target) return;
               const next = { ...target, quantity: qty };
               setCartItems((prev) => prev.map((i) => (i.variationId === vId ? next : i)));
-              if (user) await upsertUserCartItem(user.uid, next);
+              await upsertTestCartItem(next);
             }}
             onRemoveItem={async (vId) => {
               setCartItems((prev) => prev.filter((i) => i.variationId !== vId));
-              if (user) await removeUserCartItem(user.uid, vId);
+              await removeTestCartItem(vId);
             }}
             onBack={() => navigate('pdp')}
             onCheckout={() => {
@@ -522,8 +435,6 @@ export default function App() {
             onChangeShippingType={setShippingType}
             onPlaceOrder={handlePlaceOrder}
             onBack={() => navigate('pdp')}
-            user={user}
-            onSignIn={handleSignIn}
           />
         )}
 
@@ -603,12 +514,24 @@ export default function App() {
 
       <OrdersModal
         open={ordersModalOpen}
-        user={user}
         orders={orders}
-        onSignIn={handleSignIn}
+        addresses={addresses}
+        cards={cards}
         onCancelOrder={async (orderId) => {
           await cancelOrderInDb(orderId);
           triggerToast('Pedido cancelado.');
+        }}
+        onDeleteOrder={async (orderId) => {
+          await deleteOrderInDb(orderId);
+          triggerToast('Pedido excluído.');
+        }}
+        onDeleteAddress={async (addressId) => {
+          await deleteTestAddress(addressId);
+          triggerToast('Endereço excluído.');
+        }}
+        onDeleteCard={async (cardId) => {
+          await deleteTestCard(cardId);
+          triggerToast('Cartão excluído.');
         }}
         onClose={() => setOrdersModalOpen(false)}
       />
